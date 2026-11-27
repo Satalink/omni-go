@@ -135,7 +135,7 @@ export const defaultShortcuts = [
   {
     keyname: "ChatGPT",
     keyword: "chat",
-    url: "https://ghatgpt.com",
+    url: "https://chatgpt.com",
     group: "AI"
   },
   {

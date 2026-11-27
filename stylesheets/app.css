@@ -3,6 +3,13 @@
   cursor: pointer;
 }
 
+.icon-action {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
 .brand-color {
   color: #333;
 }

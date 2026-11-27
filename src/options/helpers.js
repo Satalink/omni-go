@@ -7,11 +7,15 @@ export const appendPrefixToKeyword = (groups, groupName, keyword) => {
 };
 
 export const isValidURL = string => {
-  var res = string.match(
-    /((http(s)?|ftp(s)?|file|chrome|extension):\/\/.)([a-z0-9]{1,63}\.)?[-a-z0-9@:%._\+~#=]{1,63}(\.[a-z]{1,63})?\b([-a-z0-9@:%_\+.~#?&//=]*)/gi
-  );
-  if (res == null) return false;
-  else return true;
+  try {
+    const url = new URL(string);
+    return ["http:", "https:", "chrome:", "chrome-extension:"].includes(url.protocol)
+      ? !!url.hostname
+      : url.protocol === "file:" && url.pathname.startsWith("/");
+  } catch (error) {
+    if (error instanceof TypeError) return false;
+    throw error;
+  }
 };
 
 export const sortShortcuts = (shortcuts) => {

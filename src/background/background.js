@@ -1,65 +1,76 @@
 import { defaultShortcuts, defaultGroups, encodeHTML } from "../constant.js";
 
-// suggest results from the existing shortcuts
-chrome.omnibox.onInputChanged.addListener(function(text, suggest) {
-  chrome.storage.sync.get(["shortcuts"], function(result) {
-    const shortcuts = result.shortcuts || [];
-    const regex = new RegExp(text, "i");
-    let matches = shortcuts.filter(obj => regex.test(obj.keyword));
-    if (matches && matches.length > 0) {
-      matches = matches.slice(0, 5);
-
-      const out = [];
-
-      matches.forEach(function(res) {
-        out.push({
-          content: res.keyword,
-          description: `${res.keyword} - ${encodeHTML(res.url)}`
-        });
-      });
-      suggest(out);
-    } else {
+chrome.omnibox.onInputChanged.addListener((text, suggest) => {
+  chrome.storage.sync.get(["shortcuts"], result => {
+    if (chrome.runtime.lastError) {
+      console.error("Could not load shortcuts:", chrome.runtime.lastError.message);
       suggest([]);
+      return;
+    }
+
+    const query = text.toLowerCase();
+    const matches = (result.shortcuts || [])
+      .filter(shortcut => shortcut.keyword.toLowerCase().includes(query))
+      .slice(0, 5);
+    suggest(matches.map(shortcut => ({
+      content: shortcut.keyword,
+      description: `${encodeHTML(shortcut.keyword)} - ${encodeHTML(shortcut.url)}`
+    })));
+  });
+});
+
+chrome.omnibox.onInputEntered.addListener((text, disposition) => {
+  if (!text.trim()) return;
+
+  chrome.storage.sync.get(["shortcuts"], result => {
+    if (chrome.runtime.lastError) {
+      console.error("Could not load shortcuts:", chrome.runtime.lastError.message);
+      return;
+    }
+
+    const shortcut = (result.shortcuts || []).find(item => item.keyword === text.trim());
+    if (!shortcut) return;
+
+    const onNavigated = () => {
+      if (chrome.runtime.lastError) {
+        console.error("Could not open shortcut:", chrome.runtime.lastError.message);
+      }
+    };
+    if (disposition === "newForegroundTab" || disposition === "newBackgroundTab") {
+      chrome.tabs.create({ url: shortcut.url, active: disposition === "newForegroundTab" }, onNavigated);
+    } else {
+      chrome.tabs.update({ url: shortcut.url }, onNavigated);
     }
   });
 });
 
-// This event is fired with the user accepts the input in the omnibox.
-chrome.omnibox.onInputEntered.addListener(function(text) {
-  if (text && text.trim()) {
-    chrome.storage.sync.get(["shortcuts"], function(result) {
-      const shortcuts = result.shortcuts || [];
-      const shortcut = shortcuts.find(obj => obj.keyword === text.trim());
-      if (shortcut) {
-        const newURL = shortcut.url;
-        chrome.tabs.update(null, { url: newURL });
+chrome.action.onClicked.addListener(() => {
+  chrome.runtime.openOptionsPage(() => {
+    if (chrome.runtime.lastError) {
+      console.error("Could not open options:", chrome.runtime.lastError.message);
+    }
+  });
+});
+
+chrome.runtime.onInstalled.addListener(details => {
+  if (details.reason !== "install") return;
+
+  chrome.storage.sync.get(["shortcuts", "groups", "seedData"], result => {
+    if (chrome.runtime.lastError) {
+      console.error("Could not initialize shortcuts:", chrome.runtime.lastError.message);
+      return;
+    }
+
+    const defaults = {};
+    if (!("shortcuts" in result)) defaults.shortcuts = defaultShortcuts;
+    if (!("groups" in result)) defaults.groups = defaultGroups;
+    if (!result.seedData) defaults.seedData = true;
+    if (!Object.keys(defaults).length) return;
+
+    chrome.storage.sync.set(defaults, () => {
+      if (chrome.runtime.lastError) {
+        console.error("Could not save initial shortcuts:", chrome.runtime.lastError.message);
       }
     });
-  }
-});
-
-export const setDefaultValues = cb => {
-  chrome.storage.sync.get(["seedData"], function(result) {
-    if (!result.seedData) {
-      // adding default shortcuts
-      chrome.storage.sync.set({ shortcuts: defaultShortcuts }, function() {
-        cb();
-      });
-
-      chrome.storage.sync.set({ groups: defaultGroups }, function() {});
-
-      chrome.storage.sync.set({ seedData: true }, function() {});
-    } else {
-      cb();
-    }
   });
-};
-
-chrome.runtime.onInstalled.addListener(function(details) {
-  if (details.reason == "install") {
-    //call a function to handle a first install
-    setDefaultValues(() => {});
-  } else if (details.reason == "update") {
-    //call a function to handle an update
-  }
 });

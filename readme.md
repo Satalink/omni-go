@@ -1,32 +1,32 @@
-# Omni Go Chrome Extension
-@REDUX of keyword-redirect
-**Chrome extension [link ](https://chrome.google.com/webstore/detail/keyword-redirect/okmndadncjgigahlgcbgenaoecagebhh)**
+# Omni Go
 
-## URL Validations
-supports redirects of http(s), ftp(s), file, chrome, extension
-supports expanded top level / subdomains (optional)
-supports domains up to 63 characters in length (required)  *localhost support*
-supports expanded domain extensions up to 63 characters in length
+Omni Go is a Manifest V3 Chrome extension for opening saved URLs from the address bar. It is a fork of [Keyword Redirect](https://github.com/vicch/keyword-speed-dial).
 
-## Added Shortcut Functions:
-revamped create shortcut
-*new edit shortcut
-revamped delete shortcut
-*new go to shortcut
+## Install and use
 
-## Added Group Functions:
-revamped Group modal
-revamped create group function
-*new delete group
+1. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
+2. Select this repository's folder.
+3. Type `go` followed by Tab in the address bar, then enter a shortcut keyword or select a suggestion. If Space doesn't activate it, check for **Space or Tab** under **Keyboard shortcut** in `chrome://settings/searchEngines`.
+4. Click the extension icon, or open its options from `chrome://extensions`, to add, edit, open, and delete shortcuts and manage groups.
 
-## RETHEMED Configuration Page
-*new look and feel
-*new colors
-*new styling
-*new icons
+Group prefixes are added to the beginning of a shortcut's keyword. Deleting a group also deletes its shortcuts; the Default group cannot be deleted.
 
-## Optimized
-removed uneccessary and overly complex rabit holes and duplication code
+## URLs and storage
 
-### Source code
-Developed using vue.js with single component, should be easy to understand.
+The options page accepts HTTP, HTTPS, file, Chrome, and Chrome extension URLs. Chrome may restrict navigation to particular internal or file URLs; access to local files or incognito browsing may need to be enabled in the extension's details. FTP and FTPS are not supported by modern Chrome.
+
+Shortcuts and groups use `chrome.storage.sync` and may synchronize with other signed-in Chrome browsers when sync is enabled. Chrome limits sync storage to approximately 100 KB total and 8 KB per item; because shortcuts are currently stored in one item, the shortcut list is subject to that per-item limit. A failed save is reported without discarding the form contents.
+
+An unpacked copy normally has a different extension ID from the Web Store version and therefore does not automatically share its stored shortcuts. Keep the existing installation and its data while testing the new copy.
+
+The extension needs the storage permission; it does not read page contents or inject scripts into websites.
+
+## Development
+
+The extension is self-contained and does not require a build step. Run its focused tests with a current Node.js version:
+
+```text
+node --test tests/extension.test.mjs
+```
+
+Test changes as an unpacked extension in Chrome, including after reloading the extension and restarting the browser.

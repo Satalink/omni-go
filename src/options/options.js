@@ -1,188 +1,214 @@
 import { appendPrefixToKeyword, isValidURL, sortGroups, sortShortcuts } from "./helpers.js";
-import { createApp } from "./vue/vue.esm-browser.prod.min.js";
-const app = createApp({
-  data() {
-    message: "Omni GO!";
-    groups: [];
-    shortcuts: [];
-  },
-  created() {
-    chrome.storage.sync.get(["shortcuts", "groups"], result => {
-      this.shortcuts = result.shortcuts || [];
-      this.groups = result.groups || [];
-    });
-  },
-  computed: {
-    getShortcuts() {
-      return this.shortcuts;
-    },
-    getGroups() {
-      return this.groups;
-    }
-  },
-  methods: {
-    createShortcut(e) {
-      e.preventDefault();
-      const groupList = document.getElementById("groupList");
-      let group = groupList.options[groupList.selectedIndex].text || '';
-      let keyname = document.getElementById("keyname").value || '';
-      let keyword = document.getElementById("keyword").value;
-      const url = document.getElementById("url").value;
 
-      //Validation
-      if(!keyname) {
-        alert("Please enter a Shortcut Keyword Name");
-        return;
-      }
-      if (!keyword) {
-        alert("Please enter Shortcut keyword");
-        return;
-      }
-      if (!isValidURL(url)) {
-        alert("Please enter a supported URL:\n [http(s)|ftp(s)|file|chrome|extension]://optional.required.optional/\n\nexample:\nhttps://chrome.google.com/\nhttp://localhost:8080/\nchrome://extensions/");
-        return;
-      }
-      //Group
-      if (!!group && group !== "Default") {
-        keyword = appendPrefixToKeyword(this.groups, group, keyword);
-      }
-      let index = document.getElementById("index").value;
-      if (!!index) {  //replace existing at index
-        this.shortcuts[index] = {
-          keyname,
-          keyword,
-          url,
-          group
-        };
-      } else {
-        this.shortcuts.push({
-          keyname,
-          keyword,
-          url,
-          group
-        });
-      }
-      this.shortcuts = sortShortcuts(this.shortcuts);
-      chrome.storage.sync.set({ shortcuts: this.shortcuts }, function() {
-        document.getElementById("groupList").selectedIndex = 0;
-        document.getElementById("keyname").value = "";
-        document.getElementById("keyword").value = "";
-        document.getElementById("url").value = "";
-      });
-      location.reload();
-    }, 
-    editShortcut(e) {
-      const index = e.target.getAttribute("data-index");
-      if (index >= 0) {
-        const shortcut = this.shortcuts[index];
-        const keyword = shortcut.keyword;
-        let keyname = shortcut.keyname;
-        let gid = this.groups.findIndex(obj => obj.name === shortcut.group) || 0;
-        let rootword = keyword;
-        if(gid > 0) {
-          var replace = "^"+this.groups[gid].prefix;
-          let gpfx_regex = new RegExp(replace,"g");
-          rootword = shortcut.keyword.replace(gpfx_regex,'');
-        }
-        document.getElementById('index').value = index;
-        document.getElementById('groupList').selectedIndex = gid;
-        document.getElementById('groupList').style.background = "#ff0";
-        document.getElementById('keyname').value = keyname || ""; //backwards compatibility
-        document.getElementById('keyname').style.background = "#ff0";
-        document.getElementById('keyword').value = rootword;
-        document.getElementById('keyword').style.background = "#ff0";
-        document.getElementById('url').value = shortcut.url;
-        document.getElementById('url').style.background = "#ff0";
-        document.getElementById('addShortcut').innerText = "Update";
-        document.getElementById('addShortcut').style.background = "#4f4";
-        window.scroll(0,0);
-      }
-    },    
-    deleteShortcut(e) {
-      const index = e.target.getAttribute("data-index");
-      if (index >= 0) {
-        this.shortcuts.splice(index, 1);
-        chrome.storage.sync.set({ shortcuts: this.shortcuts }, function() {});
-      }
-    },
-    goShortcut(e) {
-      const index = e.target.getAttribute("data-index");        
-      if (index >= 0) {
-        let url = this.shortcuts[index].url;
-        window.location.replace(url, '_blank');
-      }
-    },
-    getGroupName(shortcut) {
-      const group = this.groups.find(obj => obj.name === shortcut.group);
-      return group ? group.name : "Default";
-    },
-    openCreateGroupModal(e) {
-      document
-        .getElementById("modal-create-group")
-        .classList.add("is-active");
-    },
-    hideCreateGroupModal() {
-      document.getElementById("prefix").value = "";
-      document.getElementById("groupName").value = "";
-      document
-        .getElementById("modal-create-group")
-        .classList.remove("is-active");
-    },
-    hideCreateGroup(e) {
-      this.hideCreateGroupModal();
-    },
-    createGroup() {
-      const prefix = document.getElementById("prefix").value;
-      const groupName = document.getElementById("groupName").value;
-      //Validation
-      if (!groupName || !groupName.trim()) {
-        alert("Please enter group name");
-        return;
-      }
-      const exists = this.groups.find(obj => obj.name === groupName.trim());
-      if (exists) {
-        alert("Group: "+groupName+" already exists.");
-      }
-      this.groups.push({
-        prefix,
-        name: groupName,
-      });
-      this.groups = sortGroups(this.groups);
-      chrome.storage.sync.set({ groups: this.groups }, function() {});
-      this.openCreateGroupModal();
-    },
-    deleteGroup(e) {
-      let index = e.target.getAttribute("data-index");
-      if(index >= 0 && this.groups[index].name !== "Default") {
-        var resp = confirm("Delete Group ("+this.groups[index].name+") and any associated keyword shortcuts?");
-        if(!!resp) {
-          //remove all shortcuts in group in reverse order as to not conflict with demisnishing indexes
-          for(let i=this.shortcuts.length - 1; i>=0; i--) {
-            if (this.shortcuts[i].group === this.groups[index].name) {
-              this.shortcuts.splice(i, 1);
-            }
-          }
-          this.shortcuts = sortShortcuts(this.shortcuts);
-          chrome.storage.sync.set({ shortcuts: this.shortcuts }, function() {});
-          //now remove the group
-          this.groups.splice(index, 1);
-          this.groups = sortGroups(this.groups);
-          chrome.storage.sync.set({ groups: this.groups }, function() {});
-        }
-      } else {
-        alert("Default group can not be deleted");
-      }
-      this.openCreateGroupModal();
-    },
-    exportOptions() {
-      const exportShortcuts = JSON.stringify(this.shortcuts, null, 2);
-      const exportGroups = JSON.stringify(this.groups, null, 2);
-      
-    },
-    importOptions() {
+const element = id => document.getElementById(id);
+let groups = [];
+let shortcuts = [];
+let editingIndex = null;
+let saving = false;
 
-    }
+function showError(message, error) {
+  console.error(message, error);
+  alert(`${message} ${error.message || error}`);
+}
+
+async function save(values) {
+  if (saving) return false;
+  saving = true;
+  try {
+    await chrome.storage.sync.set(values);
+    return true;
+  } catch (error) {
+    showError("Could not save your changes.", error);
+    return false;
+  } finally {
+    saving = false;
+  }
+}
+
+function actionButton(label, image, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "icon-action";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  const icon = document.createElement("img");
+  icon.src = image;
+  icon.width = 16;
+  icon.alt = "";
+  button.append(icon);
+  button.addEventListener("click", action);
+  return button;
+}
+
+function cell(row, text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  row.append(td);
+  return td;
+}
+
+function resetForm() {
+  editingIndex = null;
+  element("createShortcutForm").reset();
+  element("groupList").value = "Default";
+  element("addShortcut").textContent = "Add";
+  element("cancelEdit").classList.add("hidden");
+}
+
+function render() {
+  const selection = element("groupList").value || "Default";
+  element("groupList").replaceChildren();
+  for (const group of groups) {
+    const option = document.createElement("option");
+    option.value = group.name;
+    option.textContent = group.name;
+    element("groupList").append(option);
+  }
+  element("groupList").value = groups.some(group => group.name === selection) ? selection : "Default";
+
+  element("keywords-info").replaceChildren();
+  shortcuts.forEach((shortcut, index) => {
+    const row = document.createElement("tr");
+    cell(row, groups.some(group => group.name === shortcut.group) ? shortcut.group : "Default");
+    cell(row, shortcut.keyname || "");
+    cell(row, shortcut.keyword);
+    cell(row, shortcut.url);
+    const actions = cell(row, "");
+    actions.className = "last";
+    actions.align = "right";
+    actions.append(
+      actionButton("Edit shortcut", "../../assets/icons/edit.svg", () => editShortcut(index)),
+      actionButton("Delete shortcut", "../../assets/icons/trashcan.svg", () => deleteShortcut(index)),
+      actionButton("Open shortcut in a new tab", "../../assets/extension-icons/icon16.png", () => openShortcut(shortcut.url))
+    );
+    element("keywords-info").append(row);
+  });
+
+  element("groups-info").replaceChildren();
+  groups.forEach((group, index) => {
+    const row = document.createElement("tr");
+    cell(row, group.name);
+    cell(row, group.prefix || "---");
+    const actions = cell(row, "");
+    actions.append(actionButton("Delete group", "../../assets/icons/trashcan.svg", () => deleteGroup(index)));
+    element("groups-info").append(row);
+  });
+}
+
+function editShortcut(index) {
+  const shortcut = shortcuts[index];
+  const group = groups.find(item => item.name === shortcut.group);
+  const prefix = group?.prefix || "";
+  editingIndex = index;
+  element("groupList").value = group ? group.name : "Default";
+  element("keyname").value = shortcut.keyname || "";
+  element("keyword").value = prefix && shortcut.keyword.startsWith(prefix)
+    ? shortcut.keyword.slice(prefix.length)
+    : shortcut.keyword;
+  element("url").value = shortcut.url;
+  element("addShortcut").textContent = "Update";
+  element("cancelEdit").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+async function deleteShortcut(index) {
+  const updated = shortcuts.filter((_, current) => current !== index);
+  if (await save({ shortcuts: updated })) {
+    shortcuts = updated;
+    resetForm();
+    render();
+  }
+}
+
+async function openShortcut(url) {
+  try {
+    await chrome.tabs.create({ url });
+  } catch (error) {
+    showError("Could not open this shortcut.", error);
+  }
+}
+
+async function deleteGroup(index) {
+  const group = groups[index];
+  if (group.name === "Default") {
+    alert("Default group cannot be deleted.");
+    return;
+  }
+  if (!confirm(`Delete group (${group.name}) and its shortcuts?`)) return;
+
+  const updatedGroups = groups.filter((_, current) => current !== index);
+  const updatedShortcuts = shortcuts.filter(shortcut => shortcut.group !== group.name);
+  if (await save({ groups: updatedGroups, shortcuts: updatedShortcuts })) {
+    groups = updatedGroups;
+    shortcuts = updatedShortcuts;
+    resetForm();
+    render();
+  }
+}
+
+element("createShortcutForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const group = element("groupList").value;
+  const keyname = element("keyname").value.trim();
+  const rootword = element("keyword").value.trim();
+  const url = element("url").value.trim();
+  if (!group || !keyname || !rootword) {
+    alert("Please enter a group, shortcut name, and keyword.");
+    return;
+  }
+  if (!isValidURL(url)) {
+    alert("Please enter a valid http, https, file, chrome, or chrome-extension URL.");
+    return;
+  }
+  const keyword = appendPrefixToKeyword(groups, group, rootword);
+  if (shortcuts.some((item, index) => index !== editingIndex && item.keyword.toLowerCase() === keyword.toLowerCase())) {
+    alert("A shortcut with this keyword already exists.");
+    return;
+  }
+  const updated = shortcuts.slice();
+  const shortcut = { keyname, keyword, url, group };
+  if (editingIndex === null) updated.push(shortcut);
+  else updated[editingIndex] = shortcut;
+  sortShortcuts(updated);
+  if (await save({ shortcuts: updated })) {
+    shortcuts = updated;
+    resetForm();
+    render();
   }
 });
 
-//document.addEventListener("DOMContentLoaded", onInit, false);
+element("createGroupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = element("groupName").value.trim();
+  const prefix = element("prefix").value.trim();
+  if (!name) {
+    alert("Please enter a group name.");
+    return;
+  }
+  if (groups.some(group => group.name.toLowerCase() === name.toLowerCase())) {
+    alert(`Group "${name}" already exists.`);
+    return;
+  }
+  const updated = sortGroups([...groups, { name, prefix }]);
+  if (await save({ groups: updated })) {
+    groups = updated;
+    element("createGroupForm").reset();
+    render();
+  }
+});
+
+element("cancelEdit").addEventListener("click", resetForm);
+element("manageGroups").addEventListener("click", () => element("modal-create-group").classList.add("is-active"));
+element("closeGroups").addEventListener("click", () => {
+  element("createGroupForm").reset();
+  element("modal-create-group").classList.remove("is-active");
+});
+
+try {
+  const result = await chrome.storage.sync.get(["shortcuts", "groups"]);
+  shortcuts = result.shortcuts || [];
+  groups = result.groups || [];
+  render();
+} catch (error) {
+  showError("Could not load your shortcuts.", error);
+}

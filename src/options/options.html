@@ -7,9 +7,6 @@
     <link rel="stylesheet" href="../../stylesheets/omnigo.css">
     <link rel="stylesheet" href="../../stylesheets/override.css">
     <link rel="stylesheet" href="../../stylesheets/app.css">
-    <script type="module" src="../constant.js"></script>
-
-    <!-- Vue -->
     <script type="module" src="./options.js"></script>
   </head>
   <body>
@@ -30,17 +27,12 @@
             </header>
             <div class="card-content">
               <div class="add-new-keyword">
-                <form class="field is-horizontal" id="createShortcutForm" v-on:submit="createShortcut">
+                <form class="field is-horizontal" id="createShortcutForm">
                   <div class="field-body">
-                    <input class="hidden" type="text" id="index">
                     <div class="field">
                       <div class="control">
                         <div class="select fw">
-                          <select id="groupList" class="fw">
-                            <option v-for="group in groups" v-bind:value="group.id" :selected= "group.name == 'Default'" >
-                              {{group.name}}
-                            </option>
-                          </select>
+                          <select id="groupList" class="fw" aria-label="Shortcut group"></select>
                         </div>
                       </div>
                     </div>                    
@@ -62,6 +54,7 @@
                         <button class="button is-primary" id="addShortcut" type="submit">
                           Add
                         </button>
+                        <button class="button hidden" id="cancelEdit" type="button">Cancel</button>
                       </p>
                     </div>
                   </div>
@@ -86,24 +79,11 @@
                     <th align='right'>Actions</th>
                   </tr>
                 </thead>
-                <tbody id="keywords-info">
-                  <tr v-for="(shortcut, index) in getShortcuts" :key="shortcut.keyword">
-                    <td class="hidden" id="index">{{index}}</td>
-                    <td align='left'>{{getGroupName(shortcut)}}</td>
-                    <td align='left'>{{shortcut.keyname}}</td>
-                    <td align='left'>{{shortcut.keyword}}</td>
-                    <td align='left'>{{shortcut.url}}</td>
-                    <td align='right' class="last">
-                      <img src="../../assets/icons/edit.svg" width="16" class="c-p" v-on:click="editShortcut" v-bind:data-index="index">
-                      <img src="../../assets/icons/trashcan.svg" width="16" class="c-p" v-on:click="deleteShortcut" v-bind:data-index="index">
-                      <img src="../../assets/extension-icons/icon16.png" width="16" class="c-p" v-on:click="goShortcut" v-bind:data-index="index">
-                    </td>
-                  </tr>
-                </tbody>
+                <tbody id="keywords-info"></tbody>
               </table>
             </div>
             <div class="card">
-              <button class="button is-primary is-pulled-left mt8" v-on:click="openCreateGroupModal">Manage Groups</button>
+              <button class="button is-primary is-pulled-left mt8" id="manageGroups" type="button">Manage Groups</button>
             </div>
           </div>
           <div class="columns">
@@ -133,7 +113,6 @@
               </header>
               <form class="field is-horizontal" id="createGroupForm">
                 <div class="field-body">
-                  <input class="hidden" type="text" id="index">
                   <div class="field">
                     <p class="control">
                       <input class="input" type="text" placeholder="Name (required)" id="groupName">
@@ -145,7 +124,7 @@
                     </p>
                   </div>
                 </div>
-                <button class="button is-primary ml8" v-on:click="createGroup">Create</button>
+                <button class="button is-primary ml8" type="submit">Create</button>
               </form>
               <div class="content">
                 <header class="modal-card-head">
@@ -159,16 +138,7 @@
                       <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody id="keywords-info">
-                    <tr v-for="(group, index) in getGroups" :key="group.name">
-                      <td v-bind:data-prefix="group.prefix">{{group.name}}</td>
-                      <td v-if="group.prefix !== false">{{group.prefix}}</td>
-                      <td v-else>---</td>
-                      <td>
-                        <img src="../../assets/icons/trashcan.svg" width="18" class="c-p" v-on:click="deleteGroup" v-bind:data-index="index">
-                      </td>
-                    </tr>
-                  </tbody>
+                  <tbody id="groups-info"></tbody>
                 </table>
               </div>              
               <div class="field-body">
@@ -193,7 +163,7 @@
               </div>              
             </section>
             <footer class="modal-card-foot">
-              <button class="button is-primary modal-hide" v-on:click="hideCreateGroup">Close</button>
+              <button class="button is-primary modal-hide" id="closeGroups" type="button">Close</button>
             </footer>
           </div>
         </div>

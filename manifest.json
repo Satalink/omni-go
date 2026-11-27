@@ -2,24 +2,16 @@
   "manifest_version": 3,
   "name": "Omni Go",
   "description": "Omni GO Redirects. Type 'go' and a keyword into the address bar to open a preconfigured url.",
-  "version": "1.2025.0818.0630",
+  "version": "1.2026.1127.1",
   "permissions": [
-    "storage",
-    "activeTab"
-  ],  
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_start"
-    }
+    "storage"
   ],
   "options_page": "src/options/options.html",
   "background": {
     "service_worker": "src/background/background.js",
     "type": "module"
   },
-  "minimum_chrome_version": "92",
+  "minimum_chrome_version": "95",
   "omnibox": { "keyword": "go" },
   "action": {
     "default_icon": {
