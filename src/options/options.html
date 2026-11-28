@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,163 +11,208 @@
   </head>
   <body>
     <div id="app">
-      <section class="section">
-        <div class="container">
-          <div class="columns">
-            <div class="column">
-              <h1 class="title has-text-centered ">Omni Go</h1>
-              <span class="feedback"><a target="_blank" href="https://chromewebstore.google.com/detail/omni-go/bblloooleipdhkaaahfdalafpjooecoc/reviews">Rate & Feedback</a></span>
+      <div class="workspace">
+        <header class="site-header">
+          <div class="brand">
+            <img src="../../assets/extension-icons/icon48.png" width="48" height="48" alt="">
+            <div>
+              <span class="brand-name">Omni Go</span>
+              <span class="brand-caption">YOUR PERSONAL LINK LIBRARY</span>
             </div>
           </div>
-          <div class="card">
-            <header class="card-header">
-              <p class="card-header-title">
-                Add Keyword Shortcut
-              </p>
-            </header>
-            <div class="card-content">
-              <div class="add-new-keyword">
-                <form class="field is-horizontal" id="createShortcutForm">
-                  <div class="field-body">
-                    <div class="field">
-                      <div class="control">
-                        <div class="select fw">
-                          <select id="groupList" class="fw" aria-label="Shortcut group"></select>
-                        </div>
-                      </div>
-                    </div>                    
-                    <div class="field">
-                      <p class="control">
-                        <input class="input" type="text" placeholder="Shortcut Name (e.g. 'Chrome')" id="keyname">
-                      </p>
+          <a class="header-link" href="https://chromewebstore.google.com/detail/omni-go/bblloooleipdhkaaahfdalafpjooecoc/reviews" target="_blank" rel="noopener noreferrer">Rate &amp; feedback <span aria-hidden="true">&nearr;</span></a>
+        </header>
+
+        <main>
+          <div class="page-intro">
+            <div>
+              <p class="eyebrow">YOUR SPACE, YOUR SHORTCUTS</p>
+              <h1>Go anywhere, faster<span class="accent">.</span></h1>
+              <p class="intro-copy">A little less typing. A lot more going.</p>
+            </div>
+            <div class="command-hint"><span>QUICK START</span><kbd>go</kbd><span>+</span><kbd>Tab</kbd><span>then your keyword</span></div>
+          </div>
+
+          <div class="workspace-tabs" role="tablist" aria-label="Configuration sections">
+            <button type="button" class="workspace-tab" id="shortcutsTab" role="tab" aria-selected="true" aria-controls="shortcutsPanel" tabindex="0">Shortcuts</button>
+            <button type="button" class="workspace-tab" id="backupTab" role="tab" aria-selected="false" aria-controls="backupPanel" tabindex="-1">Export / Import</button>
+          </div>
+
+          <section id="shortcutsPanel" role="tabpanel" aria-labelledby="shortcutsTab" tabindex="0">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">YOUR LIBRARY</p>
+                <h2>Shortcuts</h2>
+                <p>Manage the keywords that take you where you want to go.</p>
+              </div>
+              <button class="button secondary-button" id="manageGroups" type="button">Manage groups</button>
+            </div>
+
+            <div class="surface shortcut-form-card">
+              <div class="surface-heading">
+                <div>
+                  <h3>Add a shortcut</h3>
+                  <p>Give a destination a name and a memorable keyword.</p>
+                </div>
+                <span class="heading-mark" aria-hidden="true">+</span>
+              </div>
+              <form id="createShortcutForm" class="shortcut-form">
+                <div class="form-field">
+                  <label for="groupList">Group</label>
+                  <div class="select fw"><select id="groupList" class="fw"></select></div>
+                </div>
+                <div class="form-field">
+                  <label for="keyname">Name</label>
+                  <input class="input" type="text" placeholder="e.g. Google Drive" id="keyname">
+                </div>
+                <div class="form-field">
+                  <label for="keyword">Keyword</label>
+                  <input class="input" type="text" placeholder="e.g. drive" id="keyword">
+                </div>
+                <div class="form-field form-url">
+                  <label for="url">Destination URL</label>
+                  <input class="input" type="text" placeholder="https://example.com" id="url">
+                </div>
+                <div class="form-actions">
+                  <button class="button is-primary" id="addShortcut" type="submit">Add</button>
+                  <button class="button hidden" id="cancelEdit" type="button">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="surface library-card">
+              <div class="surface-heading library-heading">
+                <div>
+                  <h3>All shortcuts</h3>
+                  <p>Your saved destinations, ready when you are.</p>
+                </div>
+                <span id="shortcutCount" class="count-badge">0 shortcuts</span>
+              </div>
+              <div class="table-scroll">
+                <table class="table is-fullwidth shortcut-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Group</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">Keyword</th>
+                      <th scope="col">Destination</th>
+                      <th scope="col" class="actions-heading">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="keywords-info"></tbody>
+                </table>
+              </div>
+              <p class="empty-state hidden" id="emptyShortcuts">No shortcuts yet. Add one above to get started.</p>
+            </div>
+          </section>
+
+          <section id="backupPanel" role="tabpanel" aria-labelledby="backupTab" tabindex="0" hidden>
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">TAKE IT WITH YOU</p>
+                <h2>Export / Import</h2>
+                <p>Keep a backup handy or bring your shortcuts to another computer.</p>
+              </div>
+            </div>
+            <div class="backup-grid">
+              <div class="surface backup-card">
+                <div class="surface-heading">
+                  <div>
+                    <h3>Remembered file</h3>
+                    <p>Choose a backup on this computer for easier resyncing.</p>
+                  </div>
+                </div>
+                <div class="file-status" id="rememberedStatus" aria-live="polite">Loading remembered file...</div>
+                <div class="button-group">
+                  <button class="button secondary-button" id="chooseRemembered" type="button">Remember existing file</button>
+                  <button class="button secondary-button" id="reviewRemembered" type="button" disabled>Review remembered file</button>
+                  <button class="button secondary-button" id="saveRemembered" type="button" disabled>Save to remembered file</button>
+                  <button class="button quiet-button" id="forgetRemembered" type="button" disabled>Forget file</button>
+                </div>
+                <div class="backup-divider"></div>
+                <h3>Export a backup</h3>
+                <p class="card-copy">Save your shortcuts as a JSON file, locally or in a Google Drive for desktop folder.</p>
+                <label class="checkbox-row"><input id="rememberExport" type="checkbox"> Remember exported file on this computer</label>
+                <button class="button is-primary" id="exportBackup" type="button">Export backup</button>
+              </div>
+
+              <div class="surface backup-card">
+                <div class="surface-heading">
+                  <div>
+                    <h3>Import a backup</h3>
+                    <p>Review your changes before anything is applied.</p>
+                  </div>
+                </div>
+                <form id="importBackupForm">
+                  <div class="form-field">
+                    <label for="backupFile">Backup file</label>
+                    <input id="backupFile" type="file" accept=".json,application/json" required>
+                  </div>
+                  <div class="form-field import-mode">
+                    <label for="importMode">Import mode</label>
+                    <div class="select fw">
+                      <select id="importMode" class="fw">
+                        <option value="merge">Merge with current configuration</option>
+                        <option value="replace">Replace current configuration</option>
+                      </select>
                     </div>
-                    <div class="field">
-                      <p class="control">
-                        <input class="input" type="text" placeholder="Shortcut Keyword (e.g. 'cr')" id="keyword">
-                      </p>
-                    </div>
-                    <div class="field is-grouped">
-                      <p class="control is-expanded">
-                        <input class="input" type="text" placeholder="URL (e.g. 'https://chrome.google.com/')" id="url">
-                      </p>
-                      <p class="control">
-                        <button class="button is-primary" id="addShortcut" type="submit">
-                          Add
-                        </button>
-                        <button class="button hidden" id="cancelEdit" type="button">Cancel</button>
-                      </p>
-                    </div>
+                  </div>
+                  <button class="button is-primary" type="submit">Review import</button>
+                  <div id="importReview" class="hidden review-panel" aria-live="polite">
+                    <p id="importSummary"></p>
+                    <div id="importConflicts"></div>
+                    <button class="button is-primary mt8" id="applyImport" type="button">Apply import</button>
                   </div>
                 </form>
               </div>
             </div>
-          </div>
-          <div class="card mt-5">
-            <header class="card-header">
-              <p class="card-header-title">
-                Existing Keyword Shortcuts
-              </p>
-            </header>
-            <div class="card-content">
-              <table class="table is-striped is-hoverable is-fullwidth">
-                <thead>
-                  <tr>
-                    <th align='left'>Group</th>
-                    <th align='left'>Name</th>
-                    <th align='left'>keyword</th>
-                    <th align='left'>URL</th>
-                    <th align='right'>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="keywords-info"></tbody>
+            <p class="backup-note">Drive syncs the file, not your changes in Omni Go. Review before saving and let Drive finish syncing between computers.</p>
+          </section>
+        </main>
+
+        <footer class="site-footer">
+          <span>Made for going faster.</span>
+          <span><a href="https://github.com/Satalink/omni-go" target="_blank" rel="noopener noreferrer">Source on GitHub</a> <span aria-hidden="true">&middot;</span> By <a href="https://github.com/Satalink" target="_blank" rel="noopener noreferrer">Satalink</a>, forked from <a href="https://github.com/vicch/keyword-speed-dial" target="_blank" rel="noopener noreferrer">Keyword Redirect</a>. Original code by <a href="https://sasi.io/" target="_blank" rel="noopener noreferrer">Sasikanth Dronavalli</a>.</span>
+        </footer>
+      </div>
+
+      <div class="modal" id="modal-create-group" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+          <header class="modal-card-head">
+            <div>
+              <p class="eyebrow">ORGANIZE YOUR LIBRARY</p>
+              <h2 id="groupModalTitle">Manage groups</h2>
+            </div>
+          </header>
+          <section class="modal-card-body">
+            <p class="modal-copy">Group related shortcuts together and optionally give them a shared keyword prefix.</p>
+            <form id="createGroupForm" class="group-form">
+              <div class="form-field">
+                <label for="groupName">Group name</label>
+                <input class="input" type="text" placeholder="e.g. Work" id="groupName">
+              </div>
+              <div class="form-field">
+                <label for="prefix">Prefix <span class="optional">(optional)</span></label>
+                <input class="input" type="text" placeholder="e.g. w" id="prefix">
+              </div>
+              <button class="button is-primary" type="submit">Create group</button>
+            </form>
+            <h3 class="group-list-title">Existing groups</h3>
+            <div class="table-scroll">
+              <table class="table is-fullwidth">
+                <thead><tr><th scope="col">Group</th><th scope="col">Prefix</th><th scope="col">Actions</th></tr></thead>
+                <tbody id="groups-info"></tbody>
               </table>
             </div>
-            <div class="card">
-              <button class="button is-primary is-pulled-left mt8" id="manageGroups" type="button">Manage Groups</button>
-            </div>
-          </div>
-          <div class="columns">
-            <div class="column has-text-centered">
-              <img src="../../assets/extension-icons/icon.png" class="footer-icon-offset">
-              <div class="footer-content-offset"><strong>Omni Go is developed by <a target="_blank" href="https://github.com/Satalink">Satalink</a> (forked from <a href="https://github.com/vicch/keyword-speed-dial" target="_blank">Keyword Redirect</a>).<br>
-                Source code is opensourced on <a target="_blank" href="https://github.com/Satalink/omni-go">Github</a>.</strong><br>
-                <span class="is-small">Original Code by <a target="_blank" href="https://sasi.io/">Sasikanth Dronavalli</a></span></div>
-            </div>
-          </div>
+            <p class="group-note"><strong>Prefixes</strong> are added to the beginning of each shortcut keyword in the group. For example, prefix <code>g</code> and keyword <code>mail</code> become <code>gmail</code>.</p>
+            <p class="group-warning"><strong>Heads up:</strong> Deleting a group also deletes its shortcuts. Move shortcuts you want to keep first.</p>
+          </section>
+          <footer class="modal-card-foot">
+            <button class="button secondary-button" id="closeGroups" type="button">Close</button>
+          </footer>
         </div>
-      </section>
-
-
-
-
-
-      <div class="modal" id="modal-create-group">
-          <div class="modal-background"></div>
-          <div class="modal-card">
-            <header class="modal-card-head">
-              <p class="modal-card-title">Group Management</p>
-            </header>
-            <section class="modal-card-body">
-              <header class="modal-card-head">
-                <p class="card-header-title">Add Group</p>
-              </header>
-              <form class="field is-horizontal" id="createGroupForm">
-                <div class="field-body">
-                  <div class="field">
-                    <p class="control">
-                      <input class="input" type="text" placeholder="Name (required)" id="groupName">
-                    </p>
-                  </div>
-                  <div class="field">
-                    <p class="control">
-                      <input class="input" type="text" placeholder="Prefix (optional)" id="prefix">
-                    </p>
-                  </div>
-                </div>
-                <button class="button is-primary ml8" type="submit">Create</button>
-              </form>
-              <div class="content">
-                <header class="modal-card-head">
-                  <p class="card-header-title">Existing Groups</p>
-                </header>
-                <table class="table is-striped is-hoverable is-fullwidth">
-                  <thead>
-                    <tr>
-                      <th>Group</th>
-                      <th>Prefix</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="groups-info"></tbody>
-                </table>
-              </div>              
-              <div class="field-body">
-                <small class="text-muted">
-                  <strong>Prefix:</strong> <i>Group</i> prefixes are prepended to the shortcut keywords assigned to the group.</br>
-                  e.g. <span>Group: </span><code>Google</code> | Prefix: </span><code>g</code><br>
-                  <span>with shortcut group members keywords of oo1, oo2, oo3</span><br>
-                  <span>will become: </span><code>goo1</code>,<code>goo2</code>,<code>goo3</code>
-                </small>
-              </div><br>
-              <div class="field-body">
-                <small class="text-muted">
-                  <strong>Name:</strong> Name of the group.
-                </small>
-              </div>
-              <hr>
-              <div class="field-body">
-                </br>
-                <small class="text-muted has-text-dark">
-                  <strong class="has-background-warning">Warning:</strong> Deleting a <strong>Group</strong> will delete all keyword shortcuts assigned to that group. Edit and reassign any shortcuts you want to save to a new group before proceeding to delete a group.
-                </small>
-              </div>              
-            </section>
-            <footer class="modal-card-foot">
-              <button class="button is-primary modal-hide" id="closeGroups" type="button">Close</button>
-            </footer>
-          </div>
-        </div>
+      </div>
     </div>
   </body>
-
 </html>

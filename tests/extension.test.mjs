@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isValidURL, appendPrefixToKeyword } from "../src/options/helpers.js";
+import { createBackup, getMergeConflicts, mergeBackup, parseBackup } from "../src/options/backup.js";
 
 test("URL validation accepts supported URLs and rejects malformed or unsupported ones", () => {
   for (const value of [
@@ -19,6 +20,97 @@ test("URL validation accepts supported URLs and rejects malformed or unsupported
 test("group prefixes are applied literally", () => {
   assert.equal(appendPrefixToKeyword([{ name: "Group", prefix: "g." }], "Group", "word"), "g.word");
   assert.equal(appendPrefixToKeyword([{ name: "Group", prefix: false }], "Group", "word"), "word");
+});
+
+test("backups round-trip and relocate only the originating extension's options shortcut", () => {
+  const groups = [{ name: "Default", prefix: false }];
+  const shortcuts = [
+    { keyword: "conf", url: "chrome-extension://old/src/options/options.html", group: "Default" },
+    { keyword: "other", url: "chrome-extension://another/src/options/options.html", group: "Default" }
+  ];
+  const result = parseBackup(JSON.stringify(createBackup(groups, shortcuts, "old")), "new");
+  assert.deepEqual(result.groups, groups);
+  assert.equal(result.shortcuts[0].url, "chrome-extension://new/src/options/options.html");
+  assert.equal(result.shortcuts[1].url, shortcuts[1].url);
+});
+
+test("invalid or incomplete backups are rejected", () => {
+  assert.throws(() => parseBackup("{", "new"), /valid JSON/);
+  assert.throws(() => parseBackup('{"format":"omni-go","version":2}', "new"), /supported/);
+  assert.throws(() => parseBackup(JSON.stringify(createBackup([], [], "old")), "new"), /Default/);
+  assert.throws(() => parseBackup(JSON.stringify(createBackup(
+    [{ name: "Default", prefix: false }], [{ keyword: "x", url: 3, group: "Default" }], "old"
+  )), "new"), /shortcut/);
+});
+
+test("merge presents each differing conflict and applies its individual choice", () => {
+  const current = {
+    groups: [{ name: "Default", prefix: false }, { name: "Work", prefix: "w" }],
+    shortcuts: [
+      { keyword: "one", keyname: "One", group: "Work", url: "https://one.example/" },
+      { keyword: "two", keyname: "Two", group: "Default", url: "https://two.example/" }
+    ]
+  };
+  const imported = {
+    groups: [{ name: "Default", prefix: false }, { name: "work", prefix: "new" }],
+    shortcuts: [
+      { keyword: "ONE", keyname: "New one", group: "work", url: "https://new.example/" },
+      { keyword: "two", keyname: "New two", group: "Default", url: "https://new-two.example/" },
+      { keyword: "three", keyname: "Three", group: "work", url: "https://three.example/" }
+    ]
+  };
+  assert.deepEqual(getMergeConflicts(current, imported).map(c => `${c.type}:${c.key}`),
+    ["group:work", "shortcut:one", "shortcut:two"]);
+  assert.throws(() => mergeBackup(current, imported, new Map()), /each merge conflict/);
+  const choices = new Map([["group:work", "current"], ["shortcut:one", "imported"], ["shortcut:two", "current"]]);
+  const merged = mergeBackup(current, imported, choices);
+  assert.equal(merged.groups[1].prefix, "w");
+  assert.equal(merged.shortcuts[0].url, "https://new.example/");
+  assert.equal(merged.shortcuts[0].group, "Work");
+  assert.equal(merged.shortcuts[1].url, "https://two.example/");
+  assert.equal(merged.shortcuts[2].group, "Work");
+  assert.equal(current.shortcuts[0].keyword, "one");
+  choices.set("group:work", "imported");
+  assert.equal(mergeBackup(current, imported, choices).groups[1].prefix, "new");
+});
+
+test("merge rejects ambiguous duplicate keys without changing either configuration", () => {
+  const groups = [{ name: "Default", prefix: false }];
+  const shortcuts = [
+    { keyword: "same", group: "Default", url: "https://one.example/" },
+    { keyword: "SAME", group: "Default", url: "https://two.example/" }
+  ];
+  assert.throws(() => getMergeConflicts({ groups, shortcuts }, { groups, shortcuts: [] }), /duplicate keyword/);
+});
+
+test("remembered backup detects deletions on either side only with a baseline", () => {
+  const groups = [{ name: "Default", prefix: false }];
+  const localItem = { keyword: "local", group: "Default", url: "https://local.example/" };
+  const remoteItem = { keyword: "remote", group: "Default", url: "https://remote.example/" };
+  const baseline = { groups, shortcuts: [localItem, remoteItem] };
+  const current = { groups, shortcuts: [localItem] };
+  const imported = { groups, shortcuts: [remoteItem] };
+  assert.equal(getMergeConflicts(current, imported).length, 0);
+  const conflicts = getMergeConflicts(current, imported, baseline);
+  assert.deepEqual(conflicts.map(c => [c.key, c.current === null, c.imported === null]), [
+    ["local", false, true], ["remote", true, false]
+  ]);
+  const keepLocal = new Map([["shortcut:local", "current"], ["shortcut:remote", "current"]]);
+  assert.deepEqual(mergeBackup(current, imported, keepLocal, baseline).shortcuts, [localItem]);
+  const useRemote = new Map([["shortcut:local", "imported"], ["shortcut:remote", "imported"]]);
+  assert.deepEqual(mergeBackup(current, imported, useRemote, baseline).shortcuts, [remoteItem]);
+});
+
+test("group deletions cannot leave its shortcuts orphaned", () => {
+  const groups = [{ name: "Default", prefix: false }, { name: "Work", prefix: false }];
+  const shortcut = { keyword: "item", group: "Work", url: "https://example.com/" };
+  const baseline = { groups, shortcuts: [shortcut] };
+  const current = { groups, shortcuts: [shortcut] };
+  const imported = { groups: [groups[0]], shortcuts: [] };
+  const choices = new Map([["group:work", "imported"], ["shortcut:item", "current"]]);
+  assert.throws(() => mergeBackup(current, imported, choices, baseline), /cannot be deleted/);
+  choices.set("shortcut:item", "imported");
+  assert.deepEqual(mergeBackup(current, imported, choices, baseline), { groups: [groups[0]], shortcuts: [] });
 });
 
 const listeners = {};
