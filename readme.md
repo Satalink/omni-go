@@ -37,6 +37,12 @@ Backups contain your shortcut names and URLs in plain text. Store them somewhere
 
 The extension needs the storage permission; it does not read page contents or inject scripts into websites.
 
+## Privacy
+
+The Omni Go privacy policy is at [https://satalink.net/privacy/omni-go](https://satalink.net/privacy/omni-go).
+
+TODO: delete privacy_policy.html after Omni Go's next Chrome Web Store update switches the listing's privacy URL to https://satalink.net/privacy/omni-go.
+
 ## Development
 
 The extension is self-contained and does not require a build step. Run its focused tests with a current Node.js version:
